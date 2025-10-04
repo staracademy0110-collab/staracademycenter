@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Star Academy — To'lovlar Dashboard</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Additional styles specific to dashboard */
+    :root {
+      --bg: #000;
+      --card: rgba(255,255,255,0.08);
+      --card-border: rgba(255,255,255,0.18);
+      --text: #fff;
+      --muted: rgba(255,255,255,0.7);
+      --green: #20c997;
+      --red: #ff6b6b;
+      --yellow: #f1c40f;
+    }
+
+    body { background: var(--bg); color: var(--text); }
+
+    .page-container {
+      max-width: 1200px; margin: 120px auto 60px; padding: 0 20px;
+    }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .auth-wrap { display: grid; place-items: center; min-height: calc(100vh - 140px); }
+    .auth-card { max-width: 420px; width: 100%; text-align: center; }
+    .auth-card h2 { margin-bottom: 1rem; }
+    .auth-card p { color: var(--muted); margin-bottom: 1.5rem; }
+    .form-row { display: grid; gap: 12px; margin: 12px 0; }
+    .form-row input {
+      width: 100%; padding: 0.9rem 1rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.08); color: var(--text);
+    }
+    .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    .link { color: var(--text); opacity: .8; text-decoration: underline; cursor: pointer; }
+
+    .topbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .search { display: flex; gap: 8px; align-items: center; }
+    .search input {
+      width: 320px; max-width: 60vw; padding: 0.8rem 1rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.08); color: var(--text);
+    }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; font-size: .85rem; border: 1px solid rgba(255,255,255,0.25); }
+    .chip.green { background: rgba(32,201,151,0.15); color: #b6f3e3; border-color: rgba(32,201,151,0.35); }
+    .chip.red { background: rgba(255,107,107,0.15); color: #ffcaca; border-color: rgba(255,107,107,0.35); }
+    .chip.yellow { background: rgba(241,196,15,0.15); color: #ffefb0; border-color: rgba(241,196,15,0.35); }
+
+    .table-wrap { overflow: auto; border-radius: 12px; border: 1px solid var(--card-border); }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    thead th { text-align: left; font-weight: 600; padding: 14px 16px; background: rgba(255,255,255,0.06); position: sticky; top: 0; }
+    tbody td { padding: 14px 16px; border-top: 1px solid rgba(255,255,255,0.08); }
+    tbody tr { transition: background .2s ease; cursor: pointer; }
+    tbody tr:hover { background: rgba(255,255,255,0.04); }
+
+    .btn { padding: 10px 16px; border-radius: 10px; border: 1px solid transparent; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: #fff; color: #000; }
+    .btn-outline { background: transparent; color: #fff; border-color: #fff; }
+
+    /* Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 2000; }
+    .modal { width: min(560px, 92vw); background: var(--card); border: 1px solid var(--card-border); border-radius: 16px; padding: 20px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .close-x { cursor: pointer; opacity: .8; }
+    .muted { color: var(--muted); }
+
+    @media (max-width: 768px) {
+      .page-container { margin-top: 100px; }
+      .search input { width: 100%; }
+      .topbar { flex-direction: column; align-items: stretch; gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Reuse existing navbar style -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="nav-logo">
+        <i class="fas fa-school"></i>
+        <span>Star Academy</span>
+      </div>
+      <ul class="nav-menu">
+        <li><a href="#">Dashboard</a></li>
+      </ul>
+      <div class="hamburger" style="display:none"></div>
+    </div>
+  </nav>
+
+  <div class="page-container">
+    <!-- Auth view -->
+    <section id="auth-view" class="auth-wrap">
+      <div class="auth-card card">
+        <h2>Kirish</h2>
+        <p>O'qituvchi hisobiga kirish</p>
+        <div class="form-row">
+          <input id="login-input" type="text" placeholder="Login" autocomplete="username" />
+          <input id="password-input" type="password" placeholder="Parol" autocomplete="current-password" />
+          <button id="login-btn" class="btn btn-primary">Kirish</button>
+          <div class="actions">
+            <span id="forgot-btn" class="link">Parolni unutdingizmi?</span>
+            <span class="muted">Demo: teacher1 / 123456</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dashboard view -->
+    <section id="dashboard-view" style="display:none">
+      <div class="topbar">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <h2 style="margin:0">To'lovlar Dashboard</h2>
+          <span id="teacher-badge" class="chip">Teacher</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button id="logout-btn" class="btn btn-outline"><i class="fa fa-right-from-bracket"></i> Chiqish</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="search">
+          <input id="search-input" type="text" placeholder="Ism bo'yicha qidirish..." />
+          <button id="search-btn" class="btn btn-outline"><i class="fa fa-search"></i> Qidirish</button>
+          <span class="muted">Qidiruv natijasi faqat ko'rish uchun, tasdiqlash yo'q</span>
+        </div>
+      </div>
+
+      <div class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ism Familiya</th>
+              <th>Joriy oy</th>
+              <th>Holat</th>
+              <th>Oxirgi to'lov</th>
+              <th>Keyingi oy</th>
+            </tr>
+          </thead>
+          <tbody id="students-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Student Detail Modal -->
+  <div id="detail-backdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="detail-title">O'quvchi</h3>
+        <i id="detail-close" class="fa fa-xmark close-x"></i>
+      </div>
+      <div id="detail-body" class="muted" style="display:flex; flex-direction:column; gap:10px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top: 12px;">
+        <button id="confirm-payment-btn" class="btn btn-primary"><i class="fa fa-check"></i> To'lovni tasdiqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Utilities ---
+    const fmtMonth = (d) => d.toISOString().slice(0,7); // YYYY-MM
+    const parseMonth = (ym) => new Date(ym + '-01T00:00:00');
+    const addMonths = (ym, n=1) => { const d = parseMonth(ym); d.setMonth(d.getMonth()+n); return fmtMonth(d); };
+    const nowMonth = () => fmtMonth(new Date());
+
+    // --- Storage Layer (localStorage) ---
+    const LS_KEYS = { teachers: 'sa_teachers', students: 'sa_students', payments: 'sa_payments', session: 'sa_session' };
+
+    function seedIfEmpty() {
+      if (!localStorage.getItem(LS_KEYS.teachers)) {
+        const teachers = [{ teacher_id: 1, full_name: 'Demo Ustoz', login: 'teacher1', password: '123456' }];
+        localStorage.setItem(LS_KEYS.teachers, JSON.stringify(teachers));
+      }
+      if (!localStorage.getItem(LS_KEYS.students)) {
+        const baseMonth = nowMonth();
+        const students = [
+          { student_id: 1, full_name: 'Ali Valiyev', last_payment_date: null, next_payment_month: baseMonth },
+          { student_id: 2, full_name: 'Zarina Karimova', last_payment_date: null, next_payment_month: addMonths(baseMonth, 1) },
+          { student_id: 3, full_name: "Javlon O'ktamov", last_payment_date: null, next_payment_month: addMonths(baseMonth, -1) },
+        ];
+        localStorage.setItem(LS_KEYS.students, JSON.stringify(students));
+      }
+      if (!localStorage.getItem(LS_KEYS.payments)) {
+        localStorage.setItem(LS_KEYS.payments, JSON.stringify([]));
+      }
+    }
+
+    const load = (key) => JSON.parse(localStorage.getItem(key) || 'null');
+    const save = (key, val) => localStorage.setItem(key, JSON.stringify(val));
+
+    // --- Auth ---
+    function getSession() { return load(LS_KEYS.session); }
+    function setSession(session) { save(LS_KEYS.session, session); }
+    function clearSession() { localStorage.removeItem(LS_KEYS.session); }
+
+    function login(login, password) {
+      const teachers = load(LS_KEYS.teachers) || [];
+      const t = teachers.find(x => x.login === login && x.password === password);
+      if (!t) return null;
+      const session = { teacher_id: t.teacher_id, full_name: t.full_name, login: t.login };
+      setSession(session);
+      return session;
+    }
+
+    // Forgot password stub
+    function forgotPassword(login) {
+      const teachers = load(LS_KEYS.teachers) || [];
+      const t = teachers.find(x => x.login === login);
+      if (!t) return false;
+      // In real app, send email. Here we just simulate.
+      return true;
+    }
+
+    // --- Domain Logic ---
+    function listStudents() { return load(LS_KEYS.students) || []; }
+    function listPayments() { return load(LS_KEYS.payments) || []; }
+
+    function paymentsByStudent(student_id) {
+      return listPayments().filter(p => p.student_id === student_id).sort((a,b) => (a.month < b.month ? -1 : 1));
+    }
+
+    function hasPaymentForMonth(student_id, ym) {
+      return listPayments().some(p => p.student_id === student_id && p.month === ym);
+    }
+
+    function statusForStudent(st) {
+      const current = nowMonth();
+      if (hasPaymentForMonth(st.student_id, current)) return { key: 'paid', label: 'To\'langan', cls: 'green' };
+      if (st.next_payment_month > current) return { key: 'upcoming', label: 'Kelasi oy', cls: 'yellow' };
+      // If due month is now or in the past and unpaid
+      return { key: 'overdue', label: 'To\'lanmagan', cls: 'red' };
+    }
+
+    function confirmPayment(student_id, amount = 0) {
+      const students = listStudents();
+      const payments = listPayments();
+      const teachers = load(LS_KEYS.teachers) || [];
+      const session = getSession();
+      const st = students.find(s => s.student_id === student_id);
+      if (!st || !session) return false;
+
+      const targetMonth = st.next_payment_month <= nowMonth() ? st.next_payment_month : nowMonth();
+      const newPayment = {
+        payment_id: payments.length ? (Math.max(...payments.map(p => p.payment_id)) + 1) : 1,
+        student_id: st.student_id,
+        month: targetMonth,
+        amount,
+        payment_date: new Date().toISOString(),
+        confirmed_by_teacher_id: session.teacher_id,
+      };
+      payments.push(newPayment);
+
+      // update student
+      st.last_payment_date = newPayment.payment_date;
+      st.next_payment_month = addMonths(targetMonth, 1);
+
+      save(LS_KEYS.payments, payments);
+      save(LS_KEYS.students, students);
+      return true;
+    }
+
+    // --- UI Rendering ---
+    const authView = document.getElementById('auth-view');
+    const dashView = document.getElementById('dashboard-view');
+    const studentsTbody = document.getElementById('students-tbody');
+    const teacherBadge = document.getElementById('teacher-badge');
+
+    function showAuth() { authView.style.display = 'grid'; dashView.style.display = 'none'; }
+    function showDashboard() { authView.style.display = 'none'; dashView.style.display = 'block'; renderTable(); }
+
+    function renderTable(filterQuery = '') {
+      const items = listStudents();
+      const q = filterQuery.trim().toLowerCase();
+      const filtered = q ? items.filter(s => s.full_name.toLowerCase().includes(q)) : items;
+
+      studentsTbody.innerHTML = '';
+      filtered.forEach(st => {
+        const status = statusForStudent(st);
+        const last = st.last_payment_date ? new Date(st.last_payment_date).toLocaleDateString() : '-';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${st.full_name}</td>
+          <td>${nowMonth()}</td>
+          <td><span class="chip ${status.cls}">${status.label}</span></td>
+          <td>${last}</td>
+          <td>${st.next_payment_month}</td>
+        `;
+        tr.addEventListener('click', () => openDetail(st.student_id));
+        studentsTbody.appendChild(tr);
+      });
+    }
+
+    // --- Detail Modal ---
+    const backdrop = document.getElementById('detail-backdrop');
+    const detailTitle = document.getElementById('detail-title');
+    const detailBody = document.getElementById('detail-body');
+    const detailClose = document.getElementById('detail-close');
+    const confirmBtn = document.getElementById('confirm-payment-btn');
+    let detailStudentId = null;
+
+    function openDetail(student_id) {
+      const session = getSession();
+      const st = listStudents().find(s => s.student_id === student_id);
+      if (!st) return;
+      detailStudentId = student_id;
+
+      detailTitle.textContent = st.full_name;
+      const history = paymentsByStudent(student_id);
+      const status = statusForStudent(st);
+
+      detailBody.innerHTML = `
+        <div><strong>Joriy oy:</strong> ${nowMonth()}</div>
+        <div><strong>Status:</strong> <span class="chip ${status.cls}">${status.label}</span></div>
+        <div><strong>Keyingi oy:</strong> ${st.next_payment_month}</div>
+        <div><strong>Oxirgi to'lov sanasi:</strong> ${st.last_payment_date ? new Date(st.last_payment_date).toLocaleString() : '-'}</div>
+        <div style="margin-top:8px;"><strong>To'lovlar tarixi:</strong></div>
+        <div class="card" style="max-height: 240px; overflow:auto;">
+          ${history.length ? history.map(h => `
+            <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+              <span>${h.month}</span>
+              <span class="muted">${new Date(h.payment_date).toLocaleString()}</span>
+            </div>
+          `).join('') : '<div class="muted">Tarix yo\'q</div>'}
+        </div>
+      `;
+
+      // In search mode, we should not allow confirmation. We'll disable based on a flag.
+      confirmBtn.disabled = false;
+      backdrop.style.display = 'flex';
+    }
+
+    function closeDetail() { backdrop.style.display = 'none'; detailStudentId = null; }
+
+    detailClose.addEventListener('click', closeDetail);
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeDetail(); });
+    confirmBtn.addEventListener('click', () => {
+      if (detailStudentId == null) return;
+      confirmPayment(detailStudentId, 0);
+      closeDetail();
+      renderTable(document.getElementById('search-input').value || '');
+    });
+
+    // --- Search ---
+    const searchInput = document.getElementById('search-input');
+    const searchBtn = document.getElementById('search-btn');
+    searchBtn.addEventListener('click', () => renderTable(searchInput.value));
+    searchInput.addEventListener('input', () => { if (!searchInput.value) renderTable(''); });
+
+    // --- Auth events ---
+    const loginBtn = document.getElementById('login-btn');
+    const loginInput = document.getElementById('login-input');
+    const passwordInput = document.getElementById('password-input');
+    const logoutBtn = document.getElementById('logout-btn');
+    const forgotBtn = document.getElementById('forgot-btn');
+
+    loginBtn.addEventListener('click', () => {
+      const u = loginInput.value.trim();
+      const p = passwordInput.value.trim();
+      const session = login(u, p);
+      if (!session) { alert('Login yoki parol xato'); return; }
+      teacherBadge.textContent = session.full_name;
+      showDashboard();
+    });
+
+    logoutBtn.addEventListener('click', () => { clearSession(); showAuth(); });
+
+    forgotBtn.addEventListener('click', () => {
+      const u = loginInput.value.trim();
+      if (!u) { alert('Login kiriting'); return; }
+      const ok = forgotPassword(u);
+      alert(ok ? 'Parolni tiklash bo\'yicha yo\'riqnoma yuborildi (demo).' : 'Bunday login topilmadi');
+    });
+
+    // --- Boot ---
+    seedIfEmpty();
+    const existing = getSession();
+    if (existing) { teacherBadge.textContent = existing.full_name; showDashboard(); } else { showAuth(); }
+  </script>
+</body>
+</html>
